@@ -1,3 +1,5 @@
+mod xml;
+
 use std::sync::Arc;
 
 use indexmap::IndexMap;
@@ -5,6 +7,7 @@ use reqwest::{header::{HeaderMap, HeaderValue}, Url};
 use reqwest_cookie_store::{CookieStore, CookieStoreRwLock};
 use sha2::{Sha256, Digest};
 use thiserror::Error;
+use xml::{parse_lan_user_table, Device, LanUserTable};
 
 type ConnectBoxResult<T> = Result<T, ConnectBoxError>;
 
@@ -20,7 +23,9 @@ pub enum ConnectBoxError {
     #[error("reqwest error")]
     ReqwestError(#[from] reqwest::Error),
     #[error("invalid password provided")]
-    IncorrectAuth
+    IncorrectAuth,
+    #[error("XML read error")]
+    XMLError(#[from] quick_xml::DeError),
 }
 
 impl ConnectBoxClient {
@@ -82,7 +87,7 @@ impl ConnectBoxClient {
         
     }
 
-    pub async fn get_connected_devices(&self) -> ConnectBoxResult<String> {
+    pub async fn get_connected_devices_raw(&self) -> ConnectBoxResult<String> {
         self.login().await?; 
         let auth_url = self.base_url.join("xml/getter.xml").unwrap();
         let mut post_data = self.get_form_with_stupid_token();
@@ -91,4 +96,9 @@ impl ConnectBoxClient {
             .form(&post_data)
             .send().await?.text().await.map_err(Into::into)
     } 
+
+    pub async fn get_connected_devices(&self) -> ConnectBoxResult<LanUserTable> {
+        let xml_str = self.get_connected_devices_raw().await?;
+        parse_lan_user_table(&xml_str) 
+    }
 }
