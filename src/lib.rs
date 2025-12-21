@@ -1,4 +1,4 @@
-mod xml;
+pub mod xml;
 
 use std::sync::Arc;
 
