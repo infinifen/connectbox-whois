@@ -1,7 +1,7 @@
-use std::{collections::HashMap, sync::Arc};
+use std::sync::Arc;
 
 use indexmap::IndexMap;
-use reqwest::{header::{HeaderMap, HeaderValue}, Client, Url};
+use reqwest::{header::{HeaderMap, HeaderValue}, Url};
 use reqwest_cookie_store::{CookieStore, CookieStoreRwLock};
 use sha2::{Sha256, Digest};
 use thiserror::Error;
