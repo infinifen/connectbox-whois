@@ -8,14 +8,14 @@ pub struct LanUserTable {
     pub ethernet: Devices,
 
     #[serde(rename = "WIFI")]
-    pub wifi: Devices
+    pub wifi: Devices,
 }
 
 #[derive(Debug, Deserialize)]
 pub struct Devices {
     #[serde(rename = "clientinfo")]
     #[serde(default)]
-    pub devices: Vec<Device>
+    pub devices: Vec<Device>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -27,7 +27,7 @@ pub struct Device {
     pub mac_addr: String,
 }
 
-pub(crate) fn parse_lan_user_table(xml_str: &str) -> ConnectBoxResult<LanUserTable> { 
+pub(crate) fn parse_lan_user_table(xml_str: &str) -> ConnectBoxResult<LanUserTable> {
     println!("{}", xml_str);
     let lan_table = quick_xml::de::from_str(xml_str)?;
     Ok(lan_table)
