@@ -7,7 +7,7 @@ use reqwest::{header::{HeaderMap, HeaderValue}, Url};
 use reqwest_cookie_store::{CookieStore, CookieStoreRwLock};
 use sha2::{Sha256, Digest};
 use thiserror::Error;
-use xml::{parse_lan_user_table, Device, LanUserTable};
+use xml::{parse_lan_user_table, LanUserTable};
 
 type ConnectBoxResult<T> = Result<T, ConnectBoxError>;
 
