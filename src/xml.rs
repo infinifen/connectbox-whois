@@ -21,7 +21,9 @@ pub struct Devices {
 #[derive(Debug, Deserialize, Serialize)]
 pub struct Device {
     #[serde(rename(deserialize = "IPv4Addr"))]
-    pub ip_addr: String,
+    pub ip_addr: Option<String>,
+    #[serde(rename(deserialize = "IPv6Addr"))]
+    pub ip6_addr: Option<String>,
     pub hostname: String,
     #[serde(rename(deserialize = "MACAddr"))]
     pub mac_addr: String,
