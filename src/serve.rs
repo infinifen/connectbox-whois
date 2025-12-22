@@ -1,7 +1,6 @@
 use std::sync::Arc;
 
 use axum::{extract::State, response::IntoResponse, Json, Router};
-use reqwest::Url;
 use tokio::sync::Mutex;
 
 use crate::{xml::{Device, LanUserTable}, ConnectBoxClient, ConnectBoxError};
