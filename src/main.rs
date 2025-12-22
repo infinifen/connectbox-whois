@@ -13,8 +13,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         &std::env::var("CONNECTBOX_PWD").unwrap(),
     )?;
 
-    // let connected = cb_client.get_connected_devices().await?;
-    // println!("{:?}", connected);
     let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
     let app = make_api(AppState::new(cb_client));
     axum::serve(listener, app).await.unwrap();
