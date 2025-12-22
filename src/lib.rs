@@ -1,4 +1,5 @@
 pub mod xml;
+pub mod serve;
 
 use std::sync::Arc;
 
