@@ -7,6 +7,7 @@ const BASE_URL: &'static str = "http://192.168.0.1/";
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    dotenvy::dotenv()?;
     env_logger::init();
     let cb_client = ConnectBoxClient::new(
         Url::parse(BASE_URL).unwrap(),
