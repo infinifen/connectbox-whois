@@ -1,5 +1,5 @@
-pub mod xml;
 pub mod serve;
+pub mod xml;
 
 use std::sync::Arc;
 
@@ -11,8 +11,8 @@ use reqwest::{
 };
 use reqwest_cookie_store::{CookieStore, CookieStoreRwLock};
 use sha2::{Digest, Sha256};
-use thiserror::Error;
 use std::sync::RwLock;
+use thiserror::Error;
 use xml::{LanUserTable, parse_lan_user_table};
 
 pub type ConnectBoxResult<T> = Result<T, ConnectBoxError>;
@@ -22,7 +22,7 @@ pub struct ConnectBoxClient {
     client: reqwest::Client,
     cookie_store: Arc<CookieStoreRwLock>,
     pwd_sha256: String,
-    cache: Arc<RwLock<LanUserTableCache>>
+    cache: Arc<RwLock<LanUserTableCache>>,
 }
 
 #[derive(Debug, Error)]
@@ -38,7 +38,11 @@ pub enum ConnectBoxError {
 }
 
 impl ConnectBoxClient {
-    pub fn new(base_url: Url, pwd: &str, cache_duration: Duration) -> ConnectBoxResult<ConnectBoxClient> {
+    pub fn new(
+        base_url: Url,
+        pwd: &str,
+        cache_duration: Duration,
+    ) -> ConnectBoxResult<ConnectBoxClient> {
         let builder = reqwest::Client::builder();
         let cookie_store = CookieStore::new();
         let cookie_store = Arc::new(CookieStoreRwLock::new(cookie_store));
@@ -114,17 +118,20 @@ impl ConnectBoxClient {
             .map_err(Into::into)
     }
 
-    async fn get_connected_devices_internal(&self, force_update: bool) -> ConnectBoxResult<LanUserTable> {
+    async fn get_connected_devices_internal(
+        &self,
+        force_update: bool,
+    ) -> ConnectBoxResult<LanUserTable> {
         let now = chrono::Local::now();
         // consider returning from cache at all only if force update is false
         if !force_update {
             let cache_guard = self.cache.read().expect("poisoned rwlock");
             let next_update = cache_guard.last_updated + cache_guard.max_allowed_age;
             if now < next_update {
-                return Ok(cache_guard.cache.clone()) // just clone all the things i don't get paid enough to move out of a RwLock in any sensible way
+                return Ok(cache_guard.cache.clone()); // just clone all the things i don't get paid enough to move out of a RwLock in any sensible way
             }
         }
-        
+
         let xml_str = self.get_connected_devices_raw().await?;
         let new_table = parse_lan_user_table(&xml_str)?;
         let mut cache_guard = self.cache.write().expect("poisoned rwlock");

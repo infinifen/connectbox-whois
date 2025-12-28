@@ -1,6 +1,7 @@
 use chrono::Duration;
 use connectbox_whois::{
-    serve::{make_app, AppState}, ConnectBoxClient
+    ConnectBoxClient,
+    serve::{AppState, make_app},
 };
 use reqwest::Url;
 use sqlx::SqlitePool;
@@ -14,10 +15,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let cb_client = ConnectBoxClient::new(
         Url::parse(BASE_URL).unwrap(),
         &std::env::var("CONNECTBOX_PWD").unwrap(),
-        Duration::seconds(60 * 8)
+        Duration::seconds(60 * 8),
     )?;
 
-    let db_pool = SqlitePool::connect(&std::env::var("DATABASE_URL").expect("a DATABASE_URL env needs to be set")).await?;
+    let db_pool = SqlitePool::connect(
+        &std::env::var("DATABASE_URL").expect("a DATABASE_URL env needs to be set"),
+    )
+    .await?;
     sqlx::migrate!().run(&db_pool).await?;
 
     let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
@@ -25,4 +29,3 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     axum::serve(listener, app).await.unwrap();
     Ok(())
 }
-

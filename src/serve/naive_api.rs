@@ -1,6 +1,9 @@
-use axum::{extract::State, Json, Router};
+use axum::{Json, Router, extract::State};
 
-use crate::{xml::{Device, LanUserTable}, ConnectBoxError};
+use crate::{
+    ConnectBoxError,
+    xml::{Device, LanUserTable},
+};
 
 use super::AppState;
 
@@ -11,7 +14,9 @@ async fn get_devices(State(state): State<AppState>) -> Result<Json<LanUserTable>
 }
 
 #[axum::debug_handler]
-async fn get_devices_flat(State(state): State<AppState>) -> Result<Json<Vec<Device>>, ConnectBoxError> {
+async fn get_devices_flat(
+    State(state): State<AppState>,
+) -> Result<Json<Vec<Device>>, ConnectBoxError> {
     let cb_client = state.cb_client.lock().await;
 
     let lan_table = cb_client.get_connected_devices().await?;
@@ -25,14 +30,10 @@ async fn get_devices_flat(State(state): State<AppState>) -> Result<Json<Vec<Devi
     Ok(Json(all_devices))
 }
 
-pub fn make_naive_api(initial_state: AppState) -> Router { 
+pub fn make_naive_api(initial_state: AppState) -> Router {
     let app = Router::new()
-        .route(
-            "/devices/detail",
-            axum::routing::get(get_devices))
-        .route(
-            "/devices",
-            axum::routing::get(get_devices_flat)) 
+        .route("/devices/detail", axum::routing::get(get_devices))
+        .route("/devices", axum::routing::get(get_devices_flat))
         .with_state(initial_state);
 
     app
