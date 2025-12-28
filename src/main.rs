@@ -1,3 +1,4 @@
+use chrono::Duration;
 use connectbox_whois::{
     serve::{AppState, naive_api::{make_naive_api}}, ConnectBoxClient
 };
@@ -13,6 +14,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let cb_client = ConnectBoxClient::new(
         Url::parse(BASE_URL).unwrap(),
         &std::env::var("CONNECTBOX_PWD").unwrap(),
+        Duration::seconds(60 * 8)
     )?;
 
     let db_pool = SqlitePool::connect(&std::env::var("DATABASE_URL").expect("a DATABASE_URL env needs to be set")).await?;

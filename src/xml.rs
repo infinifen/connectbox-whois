@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::ConnectBoxResult;
 
-#[derive(Deserialize, Debug, Serialize)]
+#[derive(Clone, Default, Deserialize, Debug, Serialize)]
 pub struct LanUserTable {
     #[serde(rename(deserialize = "Ethernet"))]
     pub ethernet: Devices,
@@ -11,14 +11,14 @@ pub struct LanUserTable {
     pub wifi: Devices,
 }
 
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Clone, Default, Debug, Deserialize, Serialize)]
 pub struct Devices {
     #[serde(rename(deserialize = "clientinfo"))]
     #[serde(default)]
     pub devices: Vec<Device>,
 }
 
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Device {
     #[serde(rename(deserialize = "IPv4Addr"))]
     pub ip_addr: Option<String>,

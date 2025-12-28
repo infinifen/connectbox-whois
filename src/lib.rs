@@ -3,6 +3,7 @@ pub mod serve;
 
 use std::sync::Arc;
 
+use chrono::{DateTime, Duration, Local};
 use indexmap::IndexMap;
 use reqwest::{
     Url,
@@ -11,6 +12,7 @@ use reqwest::{
 use reqwest_cookie_store::{CookieStore, CookieStoreRwLock};
 use sha2::{Digest, Sha256};
 use thiserror::Error;
+use std::sync::RwLock;
 use xml::{LanUserTable, parse_lan_user_table};
 
 type ConnectBoxResult<T> = Result<T, ConnectBoxError>;
@@ -20,6 +22,7 @@ pub struct ConnectBoxClient {
     client: reqwest::Client,
     cookie_store: Arc<CookieStoreRwLock>,
     pwd_sha256: String,
+    cache: Arc<RwLock<LanUserTableCache>>
 }
 
 #[derive(Debug, Error)]
@@ -33,7 +36,7 @@ pub enum ConnectBoxError {
 }
 
 impl ConnectBoxClient {
-    pub fn new(base_url: Url, pwd: &str) -> ConnectBoxResult<ConnectBoxClient> {
+    pub fn new(base_url: Url, pwd: &str, cache_duration: Duration) -> ConnectBoxResult<ConnectBoxClient> {
         let builder = reqwest::Client::builder();
         let cookie_store = CookieStore::new();
         let cookie_store = Arc::new(CookieStoreRwLock::new(cookie_store));
@@ -53,6 +56,7 @@ impl ConnectBoxClient {
             base_url,
             client,
             pwd_sha256: format!("{:x}", hasher.finalize()),
+            cache: Arc::new(RwLock::new(LanUserTableCache::new(cache_duration))),
         })
     }
 
@@ -108,8 +112,51 @@ impl ConnectBoxClient {
             .map_err(Into::into)
     }
 
-    pub async fn get_connected_devices(&self) -> ConnectBoxResult<LanUserTable> {
+    async fn get_connected_devices_internal(&self, force_update: bool) -> ConnectBoxResult<LanUserTable> {
+        let now = chrono::Local::now();
+        // consider returning from cache at all only if force update is false
+        if !force_update {
+            let cache_guard = self.cache.read().expect("poisoned rwlock");
+            let next_update = cache_guard.last_updated + cache_guard.max_allowed_age;
+            if now < next_update {
+                return Ok(cache_guard.cache.clone()) // just clone all the things i don't get paid enough to move out of a RwLock in any sensible way
+            }
+        }
+        
         let xml_str = self.get_connected_devices_raw().await?;
-        parse_lan_user_table(&xml_str)
+        let new_table = parse_lan_user_table(&xml_str)?;
+        let mut cache_guard = self.cache.write().expect("poisoned rwlock");
+        cache_guard.last_updated = now;
+        cache_guard.cache = new_table.clone();
+        Ok(new_table)
+    }
+
+    pub async fn get_connected_devices(&self) -> ConnectBoxResult<LanUserTable> {
+        self.get_connected_devices_internal(false).await
+    }
+
+    pub async fn force_refresh(&self) -> ConnectBoxResult<LanUserTable> {
+        self.get_connected_devices_internal(true).await
+    }
+
+    pub fn last_updated(&self) -> DateTime<Local> {
+        let cache_guard = self.cache.read().expect("poisoned rwlock");
+        cache_guard.last_updated
+    }
+}
+
+pub struct LanUserTableCache {
+    pub(crate) cache: LanUserTable,
+    pub(crate) last_updated: DateTime<Local>,
+    pub(crate) max_allowed_age: Duration,
+}
+
+impl LanUserTableCache {
+    pub fn new(max_allowed_age: Duration) -> Self {
+        Self {
+            cache: Default::default(),
+            last_updated: DateTime::from_timestamp_nanos(0).with_timezone(&Local),
+            max_allowed_age,
+        }
     }
 }
