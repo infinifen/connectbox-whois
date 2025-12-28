@@ -1,17 +1,21 @@
 use std::sync::Arc;
 
 use axum::{extract::State, response::IntoResponse, Json, Router};
+use sqlx::SqlitePool;
 use tokio::sync::Mutex;
 
 use crate::{xml::{Device, LanUserTable}, ConnectBoxClient, ConnectBoxError};
 
+#[derive(Clone)]
 pub struct AppState {
-    cb_client: Arc<Mutex<ConnectBoxClient>>
+    cb_client: Arc<Mutex<ConnectBoxClient>>,
+    // an sqlx pool is actually just an Arc in a trench coat so this is completely fine
+    db: SqlitePool
 }
 
 impl AppState {
-    pub fn new(cb_client: ConnectBoxClient) -> Self {
-        Self {cb_client: Arc::new(Mutex::new(cb_client))}
+    pub fn new(cb_client: ConnectBoxClient, db: SqlitePool) -> Self {
+        Self {cb_client: Arc::new(Mutex::new(cb_client)), db}
     }
 }
 
@@ -23,13 +27,13 @@ impl IntoResponse for ConnectBoxError {
 }
 
 #[axum::debug_handler]
-async fn get_devices(State(state): State<Arc<AppState>>) -> Result<Json<LanUserTable>, ConnectBoxError> {
+async fn get_devices(State(state): State<AppState>) -> Result<Json<LanUserTable>, ConnectBoxError> {
     let cb_client = state.cb_client.lock().await;
     Ok(Json(cb_client.get_connected_devices().await?))
 }
 
 #[axum::debug_handler]
-async fn get_devices_flat(State(state): State<Arc<AppState>>) -> Result<Json<Vec<Device>>, ConnectBoxError> {
+async fn get_devices_flat(State(state): State<AppState>) -> Result<Json<Vec<Device>>, ConnectBoxError> {
     let cb_client = state.cb_client.lock().await;
 
     let lan_table = cb_client.get_connected_devices().await?;
@@ -51,7 +55,7 @@ pub fn make_api(initial_state: AppState) -> Router {
         .route(
             "/devices",
             axum::routing::get(get_devices_flat)) 
-        .with_state(Arc::new(initial_state));
+        .with_state(initial_state);
 
     app
 }

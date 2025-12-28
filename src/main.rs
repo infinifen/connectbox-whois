@@ -19,7 +19,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     sqlx::migrate!().run(&db_pool).await?;
 
     let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
-    let app = make_api(AppState::new(cb_client));
+    let app = make_api(AppState::new(cb_client, db_pool));
     axum::serve(listener, app).await.unwrap();
     Ok(())
 }
