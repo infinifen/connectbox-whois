@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 
 use axum::{Json, Router, extract::State};
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use sqlx::{QueryBuilder, Sqlite};
 
@@ -12,6 +13,7 @@ use super::AppState;
 pub struct ConnectedUsersDto {
     users: HashSet<String>,
     unknown_devices: usize,
+    last_updated: DateTime<Utc>
 }
 
 #[axum::debug_handler]
@@ -40,6 +42,7 @@ async fn get_connected_users(
         return Ok(Json(ConnectedUsersDto {
             users: HashSet::new(),
             unknown_devices: 0,
+            last_updated: last_updated.to_utc()
         }));
     }
 
@@ -78,12 +81,23 @@ async fn get_connected_users(
     Ok(Json(ConnectedUsersDto {
         users,
         unknown_devices: num_anon_devices,
+        last_updated: last_updated.to_utc()
     }))
+}
+
+async fn force_refresh(
+    State(state): State<AppState>,
+) -> ConnectBoxResult<()> { 
+    let cb_client = state.cb_client.lock().await;
+    cb_client.force_refresh().await?;
+
+    Ok(())
 }
 
 pub fn make_whois(initial_state: AppState) -> Router {
     let app = Router::new()
         .route("/", axum::routing::get(get_connected_users))
+        .route("/forcerefresh", axum::routing::any(force_refresh))
         .with_state(initial_state);
 
     app
