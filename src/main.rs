@@ -1,6 +1,6 @@
 use chrono::Duration;
 use connectbox_whois::{
-    serve::{AppState, naive_api::{make_naive_api}}, ConnectBoxClient
+    serve::{make_app, AppState}, ConnectBoxClient
 };
 use reqwest::Url;
 use sqlx::SqlitePool;
@@ -21,7 +21,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     sqlx::migrate!().run(&db_pool).await?;
 
     let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
-    let app = make_naive_api(AppState::new(cb_client, db_pool));
+    let app = make_app(AppState::new(cb_client, db_pool));
     axum::serve(listener, app).await.unwrap();
     Ok(())
 }

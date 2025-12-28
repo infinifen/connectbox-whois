@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use axum::{extract::State, Json, Router};
 use serde::{Deserialize, Serialize};
 use sqlx::{query, QueryBuilder, Sqlite};
@@ -8,7 +10,8 @@ use super::AppState;
 
 #[derive(Serialize, Deserialize)]
 pub struct ConnectedUsersDto {
-    
+    users: HashSet<String>,
+    unknown_devices: usize,
 }
 
 #[axum::debug_handler]
@@ -28,6 +31,13 @@ async fn get_connected_users(State(state): State<AppState>) -> ConnectBoxResult<
         .map(|dev| dev.mac_addr)
         .collect::<Vec<_>>();
 
+    // freak edge case: network is empty. in this case the sqlx circus above will produce
+    // a syntactically invalid query
+    // let's just. handle this here up front
+    if (all_macs.is_empty()) {
+        return Ok(Json(ConnectedUsersDto {users: HashSet::new(), unknown_devices: 0}))
+    }
+
     // we have to do this whole circus because sqlx doesn't support expanding iterators
     // into sql tuples in a query (at least on non-postgres) yet
     let initial_sql = r#"
@@ -44,14 +54,16 @@ async fn get_connected_users(State(state): State<AppState>) -> ConnectBoxResult<
         b.push_bind(mac);
     });
 
-    let mut query = query_builder.build_query_as();
+    let query = query_builder.build_query_as();
 
     // man i LOVE type inference
-    let mut devices_with_names: Vec<(String, String)> = query.fetch_all(db).await.expect("TODO: add sqlx error handling");
+    let devices_with_names: Vec<(String, String)> = query.fetch_all(db).await?;
 
-    dbg!(devices_with_names);
+    let num_known_devices = devices_with_names.iter().filter(|x| !x.1.is_empty()).count();
+    let num_anon_devices = all_macs.len() - num_known_devices;
 
-    Ok(Json(ConnectedUsersDto {}))
+    let users: HashSet<String> = devices_with_names.into_iter().filter(|x| !x.1.is_empty()).map(|x| x.1).collect();
+    Ok(Json(ConnectedUsersDto {users, unknown_devices: num_anon_devices}))
 }
 
 pub fn make_whois(initial_state: AppState) -> Router {

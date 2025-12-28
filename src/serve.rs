@@ -4,8 +4,10 @@ pub mod whois;
 use std::sync::Arc;
 
 use axum::{extract::State, response::IntoResponse, Json, Router};
+use naive_api::make_naive_api;
 use sqlx::SqlitePool;
 use tokio::sync::Mutex;
+use whois::make_whois;
 
 use crate::{xml::{Device, LanUserTable}, ConnectBoxClient, ConnectBoxError};
 
@@ -27,5 +29,12 @@ impl IntoResponse for ConnectBoxError {
     fn into_response(self) -> axum::response::Response {
         return (axum::http::StatusCode::INTERNAL_SERVER_ERROR, format!("something is bad. {self:?}")).into_response()
     }
+}
+
+pub fn make_app(initial_state: AppState) -> Router {
+    let app = make_whois(initial_state.clone())
+        .nest("/cb", make_naive_api(initial_state.clone()));
+
+    app
 }
 

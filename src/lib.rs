@@ -33,6 +33,8 @@ pub enum ConnectBoxError {
     IncorrectAuth,
     #[error("XML read error")]
     XMLError(#[from] quick_xml::DeError),
+    #[error("SQL query error")]
+    SQLError(#[from] sqlx::Error),
 }
 
 impl ConnectBoxClient {
