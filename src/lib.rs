@@ -15,7 +15,7 @@ use thiserror::Error;
 use std::sync::RwLock;
 use xml::{LanUserTable, parse_lan_user_table};
 
-type ConnectBoxResult<T> = Result<T, ConnectBoxError>;
+pub type ConnectBoxResult<T> = Result<T, ConnectBoxError>;
 
 pub struct ConnectBoxClient {
     base_url: Url,

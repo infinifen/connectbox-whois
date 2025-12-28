@@ -1,4 +1,5 @@
 pub mod naive_api;
+pub mod whois;
 
 use std::sync::Arc;
 
